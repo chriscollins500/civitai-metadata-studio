@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 function linksToProjectHome(source) {
   return [...source.matchAll(/(?:href="|\]\(|url:\s*)(https:\/\/[^\s")]+)/gu)].some(([, href]) => {
     try {
@@ -27,7 +27,7 @@ test("reviewed main rules require CI and PRs without a solo-maintainer review de
   assert.equal(main.rules.find((rule) => rule.type === "pull_request").parameters.required_approving_review_count, 0);
   const checks = main.rules.find((rule) => rule.type === "required_status_checks").parameters;
   assert.equal(checks.strict_required_status_checks_policy, true);
-  assert.deepEqual(checks.required_status_checks.map((check) => check.context).sort(), ["CodeQL", "Verify (ubuntu-latest)", "Verify (windows-latest)"]);
+  assert.deepEqual(checks.required_status_checks.map((check) => check.context).sort(), ["CodeQL", "Dependency Review", "Verify (ubuntu-latest)", "Verify (windows-latest)"]);
   for (const check of checks.required_status_checks) assert.equal(check.integration_id, check.context === "CodeQL" ? 57789 : 15368);
   assert.equal(main.rules.find(rule => rule.type === "pull_request").parameters.require_extra_approval_for_unattributed_changes, true);
   assert.ok(main.rules.some((rule) => rule.type === "deletion")); assert.ok(main.rules.some((rule) => rule.type === "non_fast_forward"));
@@ -75,15 +75,56 @@ test("version-tag profile prevents moves and deletion but permits new versions",
   assert.deepEqual(tags.bypass_actors, []);
   assert.deepEqual(tags.rules.map((rule) => rule.type).sort(), ["deletion", "non_fast_forward", "update"]);
 });
-test("Pages publishing stays main-only, behind verification, without contents-write permissions", async () => {
+test("Pages publishing stays main-only, with exact preflight and read-only post-deploy verification", async () => {
   const workflow = await read(".github/workflows/ci.yml");
   const pages = workflow.slice(workflow.indexOf("  pages-build:"));
   assert.match(pages, /needs: verify/);
-  assert.equal((pages.match(/github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/g) || []).length, 2);
+  assert.equal((pages.match(/github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/g) || []).length, 3);
   assert.match(pages, /needs: pages-build/);
   assert.match(pages, /pages: write/); assert.match(pages, /id-token: write/);
   assert.doesNotMatch(pages, /contents: write|secrets\./);
-  assert.match(pages, /without rebuilding it/);
+  const preflight = pages.slice(0, pages.indexOf("  pages-deploy:"));
+  assert.match(preflight, /npm run site:build\s+npm run site:verify-served/);
+  assert.doesNotMatch(preflight, /npm (?:test|run verify)/);
+  const post = pages.slice(pages.indexOf("  pages-verify:"));
+  assert.match(post, /needs: pages-deploy/);
+  assert.match(post, /permissions:\s+contents: read/);
+  assert.doesNotMatch(post, /: write|upload-|actions\/cache|GH_TOKEN/);
+  assert.match(post, /npm run site:build\s+npm run site:verify-served -- --live --wait/);
+});
+
+test("the proposed dependency review gate uses a read-only PR job and uploads no artifacts", async () => {
+  const workflow = await read(".github/workflows/dependency-review.yml");
+  assert.match(workflow, /^on:\s+pull_request:\s+branches: \[main\]/mu);
+  assert.match(workflow, /name: Dependency Review\s+if:/u);
+  assert.match(workflow, /permissions:\s+contents: read/u);
+  assert.match(workflow, /runs-on: ubuntu-latest/u);
+  assert.match(workflow, /persist-credentials: false/u);
+  assert.match(workflow, /package-manager-cache: false/u);
+  assert.match(workflow, /run: node --use-system-ca scripts\/review-dependencies\.mjs/u);
+  assert.doesNotMatch(workflow, /pull_request_target|: write|secrets\.|upload-|actions\/cache|continue-on-error/u);
+});
+
+test("checked-in Actions use immutable SHAs and the proposed setting changes only pin enforcement", async () => {
+  const unpinned = workflow => [...workflow.matchAll(/^\s*(?:-\s*)?uses:\s*([^\s#]+).*$/gmu)]
+    .map(([, uses]) => uses).filter(uses => !/^[a-z\d_./-]+@[a-f0-9]{40}$/iu.test(uses));
+  const files = await readdir(new URL("../.github/workflows/", import.meta.url));
+  for (const file of files.filter(name => /\.ya?ml$/u.test(name))) assert.deepEqual(unpinned(await read(`.github/workflows/${file}`)), [], file);
+  assert.deepEqual(unpinned("    steps:\n      - uses: actions/checkout@v7\n"), ["actions/checkout@v7"]);
+  const proposal = JSON.parse(await read(".github/repository/actions-permissions-proposed.json"));
+  assert.deepEqual(proposal, { enabled: true, allowed_actions: "all", sha_pinning_required: true });
+});
+
+test("CI release uploads are limited to the authorized signing events", async () => {
+  const workflow = await read(".github/workflows/ci.yml");
+  const produce = workflow.slice(workflow.indexOf("      - name: Upload verified release"), workflow.indexOf("  attest:"));
+  const consume = workflow.slice(workflow.indexOf("  attest:"), workflow.indexOf("  pages-build:"));
+  const condition = /\(\(github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'\) \|\|\s+\(github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/v'\)\)\)/u;
+  assert.match(produce, condition); assert.match(consume, condition);
+  assert.match(produce, /matrix\.os == 'ubuntu-latest'/u);
+  assert.doesNotMatch(produce, /'pull_request'/u);
+  assert.match(produce, /name: civitai-metadata-studio-portable/u);
+  assert.match(consume, /name: civitai-metadata-studio-portable/u);
 });
 
 test("required OS checks cover clean repack installs and all browser checks on both Node runtimes", async () => {

@@ -47,12 +47,12 @@ test("all hub routes render with semantics, local assets, and no horizontal over
     await expect(page.locator(".main-nav [aria-current=page]")).toHaveCount(item.key === "notFound" ? 0 : 1);
     await expect(page.getByRole("button", { name: "Search the project", exact: true })).toBeVisible();
     await noOverflow(page);
-    if (test.info().project.name === "chrome-desktop") await page.screenshot({ path: resolve(temporary, "hub-page-" + item.key + ".png"), fullPage: true });
+    if (test.info().project.name === "chrome-desktop") await page.screenshot({ path: test.info().outputPath("hub-page-" + item.key + ".png"), fullPage: true });
     violations.push(...await page.evaluate(() => window.__csp));
   }
   expect(errors).toEqual([]); expect(violations).toEqual([]); expect(external).toEqual([]);
   await page.goto(preview.url);
-  await page.screenshot({ path: resolve(temporary, "hub-" + test.info().project.name + ".png"), fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("hub.png"), fullPage: true });
 });
 test("keyboard search is local, bounded, escapable, and restores focus", async ({ page }) => {
   await page.goto(preview.url);
@@ -139,6 +139,59 @@ test("blocked storage and clipboard degrade without blocking navigation or comma
   expect(await page.evaluate(() => getSelection().toString())).toContain("gh attestation verify");
   await noOverflow(page);
 });
+test("downloads keeps both evidence paths above the fold and focuses each receipt by keyboard", async ({ page, request }) => {
+  const hosted = await (await request.get(preview.url + "release.json")).json();
+  const signed = await (await request.get(preview.url + "stable-release.json")).json();
+  const signedHtml = signed.assets.find(asset => asset.filename === "civitai-metadata-studio.html");
+  const matches = hosted.portable.sha256 === signedHtml.sha256 && hosted.portable.bytes === signedHtml.bytes;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [index, { id, title, evidence }] of [
+    { id: "verify-title", title: /Signed release.*Checksums & signature/, evidence: "stable-release.json" },
+    { id: "hosted-title", title: /Hosted build.*What this site serves/, evidence: "release.json" }
+  ].entries()) {
+    const start = preview.url + "downloads/";
+    await page.goto(start);
+    const deck = page.getByRole("navigation", { name: "Build and release evidence" });
+    const links = deck.getByRole("link");
+    await expect(links).toHaveCount(2);
+    const href = filename => `${project.repository}/releases/download/${signed.tag}/${filename}`;
+    for (const [id, filename] of [["download-zip", "civitai-metadata-studio.zip"], ["download-html", "civitai-metadata-studio.html"]]) {
+      const action = page.locator(`#${id}`);
+      await expect(action).toHaveAttribute("href", href(filename));
+      await expect(action).toBeInViewport({ ratio: 1 });
+    }
+    for (const link of await links.all()) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+      const bounds = await link.boundingBox();
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("main")).toBeFocused();
+    for (const next of [page.locator("#download-zip"), page.locator("#download-html"), ...await links.all()].slice(0, 3 + index)) {
+      await page.keyboard.press("Tab");
+      await expect(next).toBeFocused();
+    }
+    const shortcut = deck.getByRole("link", { name: title });
+    await expect(shortcut).toBeFocused();
+    await expect(shortcut).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`${start}#${id}`);
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    const section = page.locator(`section[aria-labelledby="${id}"]`);
+    await expect(section.locator(`a[href="${project.base + evidence}"]`)).toBeVisible();
+    if (index === 0) {
+      await expect(section.getByRole("link", { name: "SHA256SUMS.txt" })).toHaveAttribute("href", href("SHA256SUMS.txt"));
+      await expect(page.locator("#verify-command")).toContainText(`--signer-digest ${signed.sourceCommit}`);
+    } else {
+      await expect(section.getByText(hosted.portable.sha256, { exact: true })).toBeVisible();
+      await expect(section.getByText(matches ? /match byte for byte/ : /differs from the signed standalone HTML/)).toBeVisible();
+    }
+    await noOverflow(page);
+  }
+});
 test("content and destinations remain useful with JavaScript disabled", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: test.info().project.use.viewport });
   try {
@@ -149,6 +202,14 @@ test("content and destinations remain useful with JavaScript disabled", async ({
     await expect(page.getByRole("link", { name: "Download the sample PNG" })).toBeVisible();
     await expect(page.locator(".main-nav a")).toHaveCount(6);
     await expect(page.locator(".js-only:visible")).toHaveCount(0);
+    await noOverflow(page);
+    const downloads = preview.url + "downloads/";
+    await page.goto(downloads);
+    for (const [name, id] of [[/Checksums & signature/, "verify-title"], [/What this site serves/, "hosted-title"]]) {
+      await page.getByRole("navigation", { name: "Build and release evidence" }).getByRole("link", { name }).click();
+      await expect(page).toHaveURL(`${downloads}#${id}`);
+      await expect(page.locator(`#${id}`)).toBeFocused();
+    }
     await noOverflow(page);
   } finally { await context.close(); }
 });
