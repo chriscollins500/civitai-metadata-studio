@@ -2,7 +2,7 @@
 
 This is the maintainer handbook for repository configuration, community intake, the hosted editor, and release protections. Application internals live in the [wiki](https://github.com/chriscollins500/civitai-metadata-studio/wiki); user help starts in [SUPPORT.md](../SUPPORT.md).
 
-Configuration sources are reviewed with the code. Live GitHub settings are separate state: verify them after applying changes rather than assuming a committed JSON file enforced anything. See the [GitHub capability and zero-cost audit](github-capabilities.md) for observed settings, proposed controls, and rollout order.
+Configuration sources are reviewed with the code. Live GitHub settings are separate state: verify them after applying changes rather than assuming a committed JSON file enforced anything. See the [GitHub capability and zero-cost audit](github-capabilities.md) for observed settings and rollout evidence.
 
 ## Public surfaces
 
@@ -28,14 +28,17 @@ The reviewed profiles are `.github/repository/main-ruleset.json` and `release-ta
 ### Main
 
 - Pull-request changes rather than direct pushes.
-- Required checks: **Verify (ubuntu-latest)** and **Verify (windows-latest)** from GitHub Actions (app 15368), plus **CodeQL** from GitHub Advanced Security (app 57789), with the branch up to date.
-- The reviewed profile proposes **Dependency Review** from Actions (app 15368) as an additional required context. Do not apply the profile until a normal contributor PR has run the new workflow and the rollout checks in the [capability audit](github-capabilities.md) are complete.
+- Required checks: **Verify (ubuntu-latest)**, **Verify (windows-latest)**, and **Dependency Review** from GitHub Actions (app 15368), plus **CodeQL** from GitHub Advanced Security (app 57789). The PR branch must be up to date, including for docs-only changes.
 - Resolved review conversations.
 - No force-pushes or branch deletion.
 - Zero required second-person approvals while the project is maintained solo.
 - No always-bypass actor that can quietly skip the checks.
 
-The OS checks include syntax, docs/contracts, core tests, companion tests, package verification, site checks, and Chrome/Edge browser checks on Node.js 24/26. Status names and app bindings must match the live checks; renaming a required job without migrating its rules can block every PR. CodeQL is independently required; a successful analysis is not a claim of zero vulnerabilities.
+The OS checks include syntax, docs/contracts, core tests, companion tests, package verification, site checks, and Chrome/Edge browser checks on Node.js 24/26. Status names and app bindings must match the live checks; renaming a required job without migrating its rules can block every PR. CodeQL and Dependency Review cover different risks; a green result does not guarantee the code or dependencies contain no vulnerabilities.
+
+### Actions pins
+
+The repository's [Actions policy](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#managing-github-actions-permissions-for-your-repository) enforces full-length commit SHAs for actions, including GitHub-authored actions. The repository places the full SHA directly in checked-in remote action references; a local check also rejects moving refs there. The existing `allowed_actions: all` mode is unchanged, so pinning does not restrict action publishers. The [reviewed settings payload](../.github/repository/actions-permissions-proposed.json) retains its original filename; the live setting is `sha_pinning_required: true`.
 
 Before tightening rules, ensure a valid contributor path exists. Use a test/setup PR to verify passing checks and normal merge behavior. Never test deletion/force-push protection by attempting a destructive operation on the real main branch. A maintainer can review configuration through Settings if an emergency correction is necessary; do not weaken protections as an unannounced workaround.
 
@@ -95,6 +98,8 @@ Only a successful **push to main** can reach the Pages jobs, and both platform v
 Official Pages actions are pinned to immutable commit SHAs. The preparation job has read-only contents/Pages permissions. Only the deployment job receives Pages-write and short-lived OIDC permissions; it has no contents-write permission or stored deployment secret. The `github-pages` environment restricts deployments to main. No custom domain or paid hosting is configured.
 
 The post-deploy verification job runs with contents-read only and compares the fixed public URL against the exact reviewed revision, including `/app/`, both manifests, and the nested 404. It does not sign, redeploy, or upload another copy. A failed comparison could mean stale or superseded CDN bytes; inspect the latest main deployment and its receipt before deciding whether to rerun. The separate `--release` check authenticates the pinned downloads and should be rerun when updating the stable record. A green deployment alone does not prove the public URLs are serving the expected bytes.
+
+The [November 28 protected redeploy](website-release-verification.md#protected-pages-redeploy) reran the deploy and public verification jobs from the same verified `main` commit. It reused the existing Pages artifact and did not publish an app release.
 
 ## Branding
 

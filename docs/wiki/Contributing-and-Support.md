@@ -40,6 +40,8 @@ Use a descriptive branch and explain the user-visible problem, evidence, impleme
 
 For behavior changes, run syntax/core/release gates plus risk-appropriate browser, companion, and corpus tests. Report exact totals and untested surfaces. A test name mentioning “8K” or a model family is not permission to claim universal coverage.
 
+Every PR into `main`, including docs-only changes, must be up to date and pass **Verify (ubuntu-latest)**, **Verify (windows-latest)**, **CodeQL**, and **Dependency Review**. Dependency Review blocks known advisories on added versions. When updating a remote GitHub Action, use its full commit SHA in `uses:` rather than a version tag alone. GitHub enforces the action pinning policy. See the [maintainer handbook](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/docs/repository-operations.md) for the check bindings and settings.
+
 For documentation changes, edit `docs/wiki/` and run `npm run docs:check`. The [documentation map](https://github.com/chriscollins500/civitai-metadata-studio/wiki/Documentation-Map) explains publication to the separate GitHub wiki repository.
 
 ## License and third-party material

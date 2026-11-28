@@ -4,6 +4,12 @@
 
 Download from the [official releases](https://github.com/chriscollins500/civitai-metadata-studio/releases). The portable ZIP contains one HTML file with the full MIT notice embedded. The standalone HTML, ZIP, and checksum manifest have GitHub/Sigstore build attestations.
 
+## Website redeploy, November 28, 2026
+
+The [GitHub Pages redeploy](https://github.com/chriscollins500/civitai-metadata-studio/actions/runs/46164438904/attempts/2) reused the verified `main` build from `1383fadf799859d4b30540ba441c809003e4fc88` after Dependency Review and full commit-SHA action pinning were enforced. The [public verification job](https://github.com/chriscollins500/civitai-metadata-studio/actions/runs/46164438904/job/141048643691) passed. All **19 public routes plus the nested 404** matched the build byte for byte, including the hosted editor and both manifests. Keyboard checks on the live Downloads page passed at mobile and desktop widths.
+
+This was a website redeploy, not an application release or a website signature. No new release was published; the signed **v1.0.2** downloads stayed unchanged and their attestations verified again. The [website verification guide](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/docs/website-release-verification.md) explains the difference between live site checks and download attestations.
+
 ## v1.0.2 release evidence
 
 **[1.0.2](https://github.com/chriscollins500/civitai-metadata-studio/releases/tag/v1.0.2)** is the maintenance release for the wiki-checker/CodeQL and browser-test reliability fixes. The image-editing workflow and dependencies are unchanged; the app's reported version and build date are refreshed. The [versioned release record](https://github.com/chriscollins500/civitai-metadata-studio/blob/v1.0.2/docs/releases/v1.0.2.md) documents the scope, exact files, and verification limits.
