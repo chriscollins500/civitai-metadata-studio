@@ -15,6 +15,8 @@ No dates are invented to make the board look busy. Use [Ideas](https://github.co
 
 ## Current direction
 
+The [governing project principles](PROJECT_PRINCIPLES.md) require maximum technical ambition across the project. Explore includes speculative, frontier-expanding R&D and TRL 1 concepts where appropriate—not only incremental extensions of the current implementation. Investigate strong alternatives, turn promising approaches into authorized prototypes and meaningful evaluations, and retain both failed experiments and remaining uncertainty. Conventional choices need concrete evidence or constraints; novelty alone is not an improvement claim. Research maturity is separate from shipped capability, roadmap status, and delivery commitments.
+
 | Horizon | Work | What would count as progress? |
 | --- | --- | --- |
 | Done | Public project foundation | Support/forms, maintenance checks, protected release paths, and the byte-verified hosted entry point; see [setup PR](https://github.com/chriscollins500/civitai-metadata-studio/pull/2). |

@@ -248,6 +248,8 @@ Use a current desktop browser. The project intentionally targets current web sta
 
 ## For developers and auditors
 
+**Maximum technical ambition is a governing project requirement.** We pursue frontier-expanding R&D—including TRL 1 concepts where appropriate—compare the strongest plausible alternatives, carry promising approaches through implementation and meaningful evaluation, and separate demonstrated results from theory and speculation. Familiarity or maturity alone does not decide the architecture. Read the [project principles](PROJECT_PRINCIPLES.md) for the full requirement and decision process.
+
 The portable HTML has no runtime dependencies. Node.js assembles and tests it, and also runs the optional API/MCP companion. Companion dependencies are isolated under `automation/` and pinned in its lockfile.
 
 ```powershell
@@ -261,6 +263,7 @@ The test suite covers exact hash vectors, AIR parsing, prompt boundaries, Unicod
 The optional companion's test client uses a [reviewed Node-only SDK repack](docs/managed-sdk-patch.md): native spawning, pinned archive/file checks, and no shell or legacy-spawn fallback. It removes six unused standalone dependencies without modifying Playwright. Clean installs are ready to use, with no installation hooks. CI reproduces the SDK and runs the full project plus Chrome/Edge checks on Node.js 24 and 26 on Windows and Linux. The portable editor is unchanged.
 
 - [Security and privacy model](SECURITY.md)
+- [Governing project principles and R&D standard](PROJECT_PRINCIPLES.md)
 - [Design and architecture audit](docs/design-audit.md)
 - [Contribution requirements](CONTRIBUTING.md)
 - [Get help and protect your privacy](SUPPORT.md)

@@ -6,6 +6,18 @@ Describe the problem and outcome. Link a related issue or discussion when availa
 
 Summarize the implementation boundary and any behavior, compatibility, privacy, or permission changes.
 
+## Consequential decisions and R&D
+
+Apply the [governing project principles](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/PROJECT_PRINCIPLES.md). For consequential choices, summarize or link the decision record:
+
+- Goal, actual constraints, and strongest plausible alternatives investigated (including research/experimental/original approaches):
+- Hypothesis, baseline, implementation/experiment, and meaningful evaluation:
+- Demonstrated capability versus theoretical support and speculative assumptions:
+- Decision, comparison evidence, tradeoffs, and remaining uncertainty:
+- Concrete justification if recommending a conventional approach; familiarity, maturity, ease, or unsupported complexity labels are insufficient:
+
+For a change without a consequential technical decision, state why this section is not applicable. The principles do not require a research program for a wording correction.
+
 ## Evidence
 
 - Commands run and exact pass/fail counts:

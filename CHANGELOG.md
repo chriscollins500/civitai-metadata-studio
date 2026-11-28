@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adopts maximum technical ambition as a governing project requirement. Adds the charter, an evidence-led frontier R&D and TRL 1 decision process, and review prompts for consequential decisions. The contributor guide, roadmap, and wiki source link to the charter. Existing product safeguards and approval boundaries remain in force.
+
 - Adds a cohesive, dependency-free GitHub Pages hub: guided learning with an original synthetic sample, all 28 searchable wiki guides, signed stable-download receipts, privacy/provenance explanations, developer interfaces, and community routes.
 - Adds local-only search, optional light/dark preference, keyboard case studies, no-JavaScript content, project-root 404 recovery, strict CSP/SRI, explicit deployment inventory/budgets, and Chrome/Edge regression coverage.
 - Hardens website-checker entity decoding, exact script-element validation, and URL-aware entry-point tests in response to automated PR review, with targeted regressions.
