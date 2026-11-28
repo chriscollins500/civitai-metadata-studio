@@ -27,6 +27,12 @@ The browser configuration uses installed browsers, not an automatic browser down
 
 `sdk:check` verifies the integrity-pinned development-client repack and all 102 installed SDK file hashes; it does not modify dependencies. Maintainers can run `npm run sdk:repack` to reproduce the archive from its verified upstream input. That reproduction makes a bounded upstream download and is not required to open the portable editor. See the [managed SDK recipe](https://github.com/chriscollins500/civitai-metadata-studio/blob/v1.0.1/docs/managed-sdk-patch.md).
 
+## Checks required on main
+
+GitHub requires an up-to-date PR and four passing checks: **Verify (ubuntu-latest)**, **Verify (windows-latest)**, **CodeQL**, and **Dependency Review**. The OS jobs exercise Node.js 24 and 26. CodeQL analyzes the source and workflows; Dependency Review checks added dependency versions against GitHub's advisory data. Neither replaces testing the actual build. GitHub also requires full commit-SHA pins for actions, including GitHub-authored actions.
+
+After both protections went live on **2026-11-28**, [the test PR](https://github.com/chriscollins500/civitai-metadata-studio/pull/18) passed all four checks and was closed without merging. Separate Dependabot runs for [npm](https://github.com/chriscollins500/civitai-metadata-studio/actions/runs/46166641826) and [GitHub Actions](https://github.com/chriscollins500/civitai-metadata-studio/actions/runs/46166671716) passed, too. See the [repository audit](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/docs/github-capabilities.md) for the live setting readback and verification links.
+
 ## Match additional checks to the risk
 
 | Change | Additional command / evidence |
