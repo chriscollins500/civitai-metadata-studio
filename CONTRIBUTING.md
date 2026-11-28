@@ -4,6 +4,16 @@ Thanks for helping improve Civitai Metadata Studio. The distributed application 
 
 New here? Start with the [project website](https://chriscollins500.github.io/civitai-metadata-studio/), [support](SUPPORT.md), the [wiki](https://github.com/chriscollins500/civitai-metadata-studio/wiki), or the [roadmap](ROADMAP.md). Please follow our [code of conduct](CODE_OF_CONDUCT.md). A helpful question, documentation correction, accessibility report, or minimal synthetic fixture is a valuable contribution.
 
+## Technical ambition and consequential decisions
+
+The [project principles](PROJECT_PRINCIPLES.md) are governing requirements, not optional inspiration. Maximum technical ambition applies to architecture, algorithms, protocols, implementation, tooling, design, and capabilities. Speculative R&D and TRL 1 concepts are welcome where appropriate; existing best practice and the state of the art are starting points to challenge and exceed.
+
+For consequential changes, investigate the strongest plausible alternatives and record the goal/actual constraints, hypothesis, baseline, meaningful evaluation, results, tradeoffs, and remaining uncertainty. Consider recent research, experimental implementations, theory, unconventional combinations, and original methods. Missing libraries or established patterns call for investigation, not automatic rejection.
+
+Carry promising approaches through authorized implementation and meaningful evaluation. If recommending a conventional solution, state the concrete evidence, constraint, or tradeoff that justifies it; familiarity, popularity, maturity, ease, or an unsupported complexity label is not enough. Clearly separate demonstrated capability, theoretical support, and speculative assumptions, and support improvement claims with reproducible evidence.
+
+Keep research prototypes isolated from the shipped engine and user originals. Integration still requires the existing privacy, exact-identity, preservation, accessibility, permission, and release gates; the ambition requirement is not authorization for unrelated actions.
+
 ## Development
 
 Use a current Node.js release matching `package.json`. No package installation is required for the portable editor's core checks. Install the optional companion's pinned dependencies to work on the API, MCP tools, or browser regression suite.

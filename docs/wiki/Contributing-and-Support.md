@@ -19,6 +19,8 @@ Browser audit reports can include full prompts. Review every attachment before p
 
 ## Before a code change
 
+The [project principles](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/PROJECT_PRINCIPLES.md) make maximum technical ambition a governing requirement, including speculative R&D and TRL 1 concepts where appropriate. For consequential decisions, investigate the strongest plausible alternatives, carry promising approaches through authorized implementation and meaningful evaluation, and justify conventional recommendations with concrete evidence or constraints. Distinguish demonstrated capability, theoretical support, and speculative assumptions; improvement claims need evidence. Isolated research does not silently replace the production engine or waive its safeguards.
+
 Read the existing architecture and real artifacts first. Keep the dependency-free portable HTML and shared engine. Discuss architecture changes, new dependencies, formats, provider writes, or a remote service before implementing them.
 
 Preserve these boundaries:
