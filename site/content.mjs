@@ -16,6 +16,7 @@ export const links = Object.freeze({
   announcements: `${repo}/discussions/categories/announcements`, welcome: `${repo}/discussions/4`,
   supportDiscussion: `${repo}/discussions/5`, roadmap: project.roadmap,
   roadmapSource: `${repo}/blob/main/ROADMAP.md`, contribute: `${repo}/blob/main/CONTRIBUTING.md`,
+  principles: `${repo}/blob/main/PROJECT_PRINCIPLES.md`,
   support: `${repo}/blob/main/SUPPORT.md`, conduct: `${repo}/blob/main/CODE_OF_CONDUCT.md`,
   security: `${repo}/security/policy`, vulnerability: `${repo}/security/advisories/new`,
   actions: `${repo}/actions/workflows/ci.yml`, pulls: `${repo}/pulls`,

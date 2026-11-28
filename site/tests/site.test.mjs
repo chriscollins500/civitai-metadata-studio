@@ -42,6 +42,16 @@ test("site packages the complete public hub and exact portable artifact", async 
   assert.equal(result.manifest.version, JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")).version);
   assert.equal(result.manifest.portable.bytes, (await readFile(new URL("../../dist/civitai-metadata-studio.html", import.meta.url))).length);
 });
+test("Developers links to the canonical project principles charter", async () => {
+  const response = await fetch(preview.url + "developers/", { redirect: "error" });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  const anchors = [...html.matchAll(/<a\b[^<>]*>Project principles<\/a>/gu)];
+  assert.equal(anchors.length, 1, "The Developers page must expose exactly one charter link");
+  const target = anchors[0][0].match(/\shref="([^"<>]+)"/u)?.[1];
+  assert.ok(target, "The charter link must have a destination");
+  assert.equal(decodeSiteAttribute(target), `${project.repository}/blob/main/PROJECT_PRINCIPLES.md`);
+});
 test("site rejects modified hosted application bytes", async () => {
   await mutate("app/index.html", value => value + "\nchanged", /Hosted app differs/);
 });
