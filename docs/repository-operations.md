@@ -2,7 +2,7 @@
 
 This is the maintainer handbook for repository configuration, community intake, the hosted editor, and release protections. Application internals live in the [wiki](https://github.com/chriscollins500/civitai-metadata-studio/wiki); user help starts in [SUPPORT.md](../SUPPORT.md).
 
-Configuration sources are reviewed with the code. Live GitHub settings are separate state: verify them after applying changes rather than assuming a committed JSON file enforced anything.
+Configuration sources are reviewed with the code. Live GitHub settings are separate state: verify them after applying changes rather than assuming a committed JSON file enforced anything. See the [GitHub capability and zero-cost audit](github-capabilities.md) for observed settings, proposed controls, and rollout order.
 
 ## Public surfaces
 
@@ -29,6 +29,7 @@ The reviewed profiles are `.github/repository/main-ruleset.json` and `release-ta
 
 - Pull-request changes rather than direct pushes.
 - Required checks: **Verify (ubuntu-latest)** and **Verify (windows-latest)** from GitHub Actions (app 15368), plus **CodeQL** from GitHub Advanced Security (app 57789), with the branch up to date.
+- The reviewed profile proposes **Dependency Review** from Actions (app 15368) as an additional required context. Do not apply the profile until a normal contributor PR has run the new workflow and the rollout checks in the [capability audit](github-capabilities.md) are complete.
 - Resolved review conversations.
 - No force-pushes or branch deletion.
 - Zero required second-person approvals while the project is maintained solo.
@@ -69,6 +70,7 @@ The editor retains its own bounded Civitai network behavior. Hosting does not up
 ```powershell
 npm run site:build
 npm run site:check
+npm run site:verify-served
 npm run test:site
 node scripts/serve-site.mjs --port 4173
 npm run test:browser
@@ -82,6 +84,8 @@ The deployment contains exactly **20 files**, declared in `site/contract.mjs`: s
 
 Site regressions reject altered app/assets/receipts, unsafe code/CSP/SRI, broken cross-page anchors, accessibility references, catalog drift, private paths, arbitrary preview-server paths, and over-budget files. Browser checks exercise all routes, local search, focus/keyboard tabs, theme contrast, no-JavaScript fallback, denied storage/clipboard, 320px/enlarged text, reduced motion/forced colors, 404 recovery, and a real sample save/reopen with encoded-payload proof. These are bounded checks, not full manual screen-reader or WCAG certification.
 
+The [served-site and signed-download verification guide](website-release-verification.md) explains why disk checks, exact HTTP responses, and signed release assets are separate evidence, and how to collect an independent receipt for each.
+
 Local `npm test` rebuilds the HTML; `npm run verify` refreshes its matching ZIP before site tests. CI's verification jobs can therefore test a newly rebuilt pair. The separate Pages build job checks out a clean reviewed main commit and copies its **committed** portable pair; it does not deploy a separately dated CI rebuild or a PR artifact.
 
 ### Deployment path
@@ -90,7 +94,7 @@ Only a successful **push to main** can reach the Pages jobs, and both platform v
 
 Official Pages actions are pinned to immutable commit SHAs. The preparation job has read-only contents/Pages permissions. Only the deployment job receives Pages-write and short-lived OIDC permissions; it has no contents-write permission or stored deployment secret. The `github-pages` environment restricts deployments to main. No custom domain or paid hosting is configured.
 
-After deployment, read the live `release.json`, compare the hosted HTML's complete SHA-256 with the source, inspect the actual landing/editor in a current browser, and measure narrow/wide overflow. A successful CI job is not enough to claim the URL is serving the expected artifact.
+The post-deploy verification job runs with contents-read only and compares the fixed public URL against the exact reviewed revision, including `/app/`, both manifests, and the nested 404. It does not sign, redeploy, or upload another copy. A failed comparison could mean stale or superseded CDN bytes; inspect the latest main deployment and its receipt before deciding whether to rerun. The separate `--release` check authenticates the pinned downloads and should be rerun when updating the stable record. A green deployment alone does not prove the public URLs are serving the expected bytes.
 
 ## Branding
 
@@ -101,6 +105,8 @@ The About website points to the public Pages entry. Topics describe implemented 
 ## Dependency maintenance
 
 `.github/dependabot.yml` proposes weekly updates for `automation/` npm packages and GitHub Actions. Compatible minor/patch updates are grouped per ecosystem; major changes remain separate. Security updates remain enabled independently. No auto-merge workflow or auto-approval is configured.
+
+The **Dependency Review** PR job uses GitHub's dependency graph with a read-only token. It blocks known advisory matches on newly added versions, not a removal of a vulnerable version. No packages, Actions artifacts, PR comments, or extra storage are produced by this job. The local SDK archive and full behavioral suite remain separately verified; the graph is not a complete analysis of locally vendored bytes.
 
 Review release notes, protocol/Node changes, transitive dependencies, action commit provenance, and actual test results. Retain exact pins and lockfiles. Browser portability, MCP compatibility, and data-preservation claims need appropriate verification after an update; green dependency resolution alone is insufficient.
 

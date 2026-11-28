@@ -23,7 +23,8 @@
       "required_status_checks": [
         {"context": "Verify (ubuntu-latest)", "integration_id": 15368},
         {"context": "Verify (windows-latest)", "integration_id": 15368},
-        {"context": "CodeQL", "integration_id": 57789}
+        {"context": "CodeQL", "integration_id": 57789},
+        {"context": "Dependency Review", "integration_id": 15368}
       ]
     }}
   ]

@@ -3,7 +3,7 @@ import { readFile, writeFile, mkdir, lstat, readdir } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { resolve, relative, isAbsolute, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { normalizeBuildText } from "./release-attestation.mjs";
+import { MAX_RELEASE_ASSET_BYTES, RELEASE_ASSETS, normalizeBuildText } from "./release-attestation.mjs";
 import { project, pages, guides } from "../site/content.mjs";
 import { renderLayout } from "../site/layout.mjs";
 import { renderPage } from "../site/pages.mjs";
@@ -34,9 +34,9 @@ export async function assertSiteOutput(output) {
   return absolute;
 }
 export function validateReleaseEvidence(release) {
-  if (release.schemaVersion !== 1 || !/^\d+\.\d+\.\d+$/u.test(release.version) || release.tag !== "v" + release.version || !/^[a-f0-9]{40}$/u.test(release.sourceCommit) || !/^\d{4}-\d{2}-\d{2}$/u.test(release.buildDate)) throw new Error("Invalid stable release evidence.");
-  const names = ["civitai-metadata-studio.html", "civitai-metadata-studio.zip", "SHA256SUMS.txt"];
-  if (release.assets?.length !== names.length || !names.every(name => release.assets.filter(asset => asset.filename === name && Number.isSafeInteger(asset.bytes) && asset.bytes > 0 && /^[a-f0-9]{64}$/u.test(asset.sha256)).length === 1)) throw new Error("Invalid stable release asset evidence.");
+  if (release?.schemaVersion !== 1 || typeof release.version !== "string" || !/^\d+\.\d+\.\d+$/u.test(release.version) || release.tag !== "v" + release.version || typeof release.sourceCommit !== "string" || !/^[a-f0-9]{40}$/u.test(release.sourceCommit) || typeof release.buildDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(release.buildDate)) throw new Error("Invalid stable release evidence.");
+  const assets = release.assets;
+  if (!Array.isArray(assets) || assets.length !== RELEASE_ASSETS.length || !RELEASE_ASSETS.every(name => assets.filter(asset => asset?.filename === name && Number.isSafeInteger(asset.bytes) && asset.bytes > 0 && asset.bytes <= MAX_RELEASE_ASSET_BYTES && typeof asset.sha256 === "string" && /^[a-f0-9]{64}$/u.test(asset.sha256)).length === 1)) throw new Error("Invalid stable release asset evidence.");
   if (!Number.isSafeInteger(release.workflowRun) || release.workflowRun <= 0) throw new Error("Invalid release workflow evidence.");
   return release;
 }

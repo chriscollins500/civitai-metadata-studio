@@ -6,8 +6,11 @@ import { fileURLToPath } from "node:url";
 import { buildSite, validateReleaseEvidence } from "../../scripts/build-site.mjs";
 import { checkSite, decodeSiteAttribute } from "../../scripts/check-site.mjs";
 import { createSiteServer } from "../../scripts/serve-site.mjs";
+import { verifyAfterDeployment, verifyServedSite, verifySiteResponses, verifySignedRelease } from "../../scripts/verify-served-site.mjs";
+import { createHash } from "node:crypto";
 import { publicFiles } from "../contract.mjs";
 import { guides, pages, project } from "../content.mjs";
+import { renderPage } from "../pages.mjs";
 import Studio from "../../src/engine.mjs";
 
 let output, preview;
@@ -88,6 +91,18 @@ test("stable release evidence is separate from development build evidence", asyn
   await mutate("release.json", value => { const json = JSON.parse(value); json.stableRelease.version = "9.9.9"; return JSON.stringify(json); }, /Stable release manifest/);
   const release = JSON.parse(await readFile(resolve(output, "stable-release.json"), "utf8"));
   for (const change of [{ ...release, sourceCommit: "main" }, { ...release, tag: "latest" }, { ...release, assets: release.assets.slice(1) }, { ...release, workflowRun: -1 }]) assert.throws(() => validateReleaseEvidence(change), /evidence/);
+  const { manifest } = await checkSite(output);
+  const digest = manifest.portable.sha256;
+  const different = { ...manifest, portable: { ...manifest.portable, sha256: (digest[0] === "0" ? "1" : "0") + digest.slice(1) } };
+  const html = renderPage(pages.find(page => page.key === "downloads"), { release, manifest: different });
+  assert.match(html, /This hosted editor differs from the signed standalone HTML/);
+  assert.doesNotMatch(html, /match byte for byte/);
+});
+test("stable download links must be pinned, even when a correct link exists elsewhere", async () => {
+  const tag = (await checkSite(output)).release.tag;
+  await mutate("downloads/index.html", html => html.replaceAll(`/releases/download/${tag}/`, "/releases/download/v0.0.0/"), /Unpinned or stale stable-release link/);
+  await mutate("downloads/index.html", html => html.replace(`/releases/download/${tag}/`, "/releases/latest/download/"), /Unpinned or stale stable-release link/);
+  await mutate("downloads/index.html", html => html.replace(`${project.repository}/releases/download/${tag}/civitai-metadata-studio.zip`, "https://example.invalid/civitai-metadata-studio.zip"), /Primary download-zip link must target/);
 });
 test("search and guide inventory cannot silently drift", async () => {
   await mutate("release.json", value => { const json = JSON.parse(value); json.guideCount = 27; return JSON.stringify(json); }, /Guide catalog/);
@@ -159,4 +174,100 @@ test("preview never exposes arbitrary workspace files or accepts malformed paths
     assert.doesNotMatch(await response.text(), /"private": true|bearer/i);
   }
   assert.equal((await fetch(preview.url + "%ZZ")).status, 400);
+});
+test("maintained verifier checks the same routes a visitor uses and reports both identities", async () => {
+  const checked = await checkSite(output);
+  const report = await verifyServedSite({ output });
+  assert.equal(report.mode, "loopback");
+  assert.equal(report.routes.length, 20);
+  assert.equal(report.routes[0].route, project.base);
+  assert.equal(report.routes.filter(({ status }) => status === 200).length, 19);
+  assert.equal(report.routes.at(-1).status, 404);
+  assert.equal(report.routes.at(-1).sha256, checked.fileReceipts["404.html"].sha256);
+  assert.equal(report.hosted.sha256, checked.manifest.portable.sha256);
+  assert.equal(report.signedRelease.tag, checked.release.tag);
+  assert.equal(report.signedRelease.status, "not-requested");
+  assert.deepEqual(report.signedRelease.artifacts, []);
+});
+test("served verification rejects exact-length drift, navigation failures, and inconsistent receipts", async () => {
+  const { fileReceipts } = await checkSite(output);
+  const app = await readFile(resolve(output, "app/index.html"));
+  const manifest = await readFile(resolve(output, "release.json"), "utf8");
+  const changed = Buffer.from(app); changed[changed.length - 1] ^= 1;
+  const wrongHash = manifest.replace(fileReceipts["app/index.html"].sha256, "0".repeat(64));
+  assert.notEqual(wrongHash, manifest);
+  assert.equal(changed.length, app.length);
+  const html = { "Content-Type": "text/html" };
+  for (const [route, faulty, reason] of [
+    ["app/", new Response(changed, { headers: html }), /app\/: SHA-256 mismatch/],
+    ["app/", new Response(null, { status: 302, headers: { Location: "index.html" } }), /expected HTTP 200, received 302/],
+    ["app/", new Response(app, { headers: { ...html, "Content-Disposition": "attachment" } }), /HTML must open in the browser/],
+    ["app/", new Response(app, { headers: { "Content-Type": "application/octet-stream" } }), /expected text\/html/],
+    ["release.json", new Response(wrongHash, { headers: { "Content-Type": "application/json" } }), /release\.json: SHA-256 mismatch/],
+    ["release.json", new Response(manifest + " ", { headers: { "Content-Type": "application/json" } }), /response exceeds the expected/],
+    ["__studio-verifier__/missing/", new Response("wrong error page", { status: 404, headers: html }), /missing\/: expected .* bytes/]
+  ]) {
+    await assert.rejects(verifySiteResponses(preview.url, fileReceipts, (url, options) => {
+      assert.equal(options.redirect, "manual");
+      if (url.pathname === project.base + route) return faulty;
+      return fetch(url, options);
+    }), reason);
+  }
+});
+test("Pages waits within a fixed propagation budget only for stale bytes", async () => {
+  const { fileReceipts } = await checkSite(output);
+  const html = { "Content-Type": "text/html" }, pauses = [];
+  const stale = () => new Response("an older site", { headers: html });
+  let attempts = 0;
+  const result = await verifyAfterDeployment(() => {
+    attempts += 1;
+    return verifySiteResponses(preview.url, fileReceipts, (url, options) => attempts === 1 ? stale() : fetch(url, options));
+  }, ms => pauses.push(ms));
+  assert.equal(result.length, 20);
+  assert.deepEqual(pauses, [5000]);
+  pauses.length = 0;
+  await assert.rejects(verifyAfterDeployment(() => verifySiteResponses(preview.url, fileReceipts, stale), ms => pauses.push(ms)), /expected .* bytes/);
+  assert.deepEqual(pauses, [5000, 12000]);
+  await assert.rejects(verifyAfterDeployment(() => verifySiteResponses(preview.url, fileReceipts, () => new Response(null, { status: 429 })), () => assert.fail("Must not retry HTTP 429")), /expected HTTP 200, received 429/);
+});
+test("release verification passes only matching download bytes to the attestation tool", async () => {
+  const release = (await checkSite(output)).release;
+  const cdn = "https://release-assets.githubusercontent.com/github-production-release-asset/test/";
+  const filenames = ["civitai-metadata-studio.html", "civitai-metadata-studio.zip", "SHA256SUMS.txt"];
+  const artifacts = new Map();
+  // Use a synthetic pin independent of dist and the current production release.
+  artifacts.set(filenames[0], Buffer.from("test html"));
+  artifacts.set(filenames[1], Buffer.from("test zip"));
+  const digest = bytes => createHash("sha256").update(bytes).digest("hex");
+  artifacts.set("SHA256SUMS.txt", Buffer.from(filenames.filter(name => name !== "SHA256SUMS.txt").map(name => `${digest(artifacts.get(name))}  ${name}\n`).join("")));
+  const fixture = { ...release, assets: filenames.map(filename => ({ filename, bytes: artifacts.get(filename).length, sha256: digest(artifacts.get(filename)) })) };
+  const requests = [], reviewed = [];
+  const fetchResponse = (url, options) => {
+    assert.equal(options.redirect, "manual"); assert.equal(options.credentials, "omit");
+    const filename = new URL(url).pathname.split("/").at(-1);
+    requests.push(String(url));
+    return String(url).startsWith(cdn) ? new Response(artifacts.get(filename)) : new Response(null, { status: 302, headers: { Location: cdn + filename } });
+  };
+  let savedPath;
+  const receipts = await verifySignedRelease(fixture, { fetchResponse, verifyAttestation: async (file, candidate, filename) => {
+    assert.equal(candidate.sourceCommit, release.sourceCommit);
+    assert.deepEqual(await readFile(file), artifacts.get(filename));
+    reviewed.push(filename); savedPath = file;
+    return 1;
+  } });
+  assert.deepEqual(reviewed, filenames);
+  assert.deepEqual(receipts.map(({ sha256 }) => sha256), fixture.assets.map(({ sha256 }) => sha256));
+  assert.ok(requests.every((url, index) => url === (index % 2 ? cdn : `${project.repository}/releases/download/${fixture.tag}/`) + filenames[Math.floor(index / 2)]));
+  await assert.rejects(readFile(savedPath), { code: "ENOENT" });
+
+  const noAttestation = () => assert.fail("Invalid bytes or redirect reached the attestation tool");
+  await assert.rejects(verifySignedRelease(fixture, {
+    fetchResponse: () => new Response(Buffer.alloc(fixture.assets[0].bytes)), verifyAttestation: noAttestation
+  }), /SHA-256 mismatch/);
+  let requestsMade = 0;
+  await assert.rejects(verifySignedRelease(fixture, {
+    fetchResponse: () => { requestsMade += 1; return new Response(null, { status: 302, headers: { Location: "https://example.invalid/download" } }); },
+    verifyAttestation: noAttestation
+  }), /unexpected GitHub release redirect/);
+  assert.equal(requestsMade, 1);
 });

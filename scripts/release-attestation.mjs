@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const RELEASE_ASSETS = Object.freeze(["civitai-metadata-studio.html", "civitai-metadata-studio.zip", "SHA256SUMS.txt"]);
+export const MAX_RELEASE_ASSET_BYTES = 64 * 1024 * 1024;
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
 export const normalizeBuildText = (text) => text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
@@ -39,7 +40,7 @@ export async function assetManifest(directory) {
   for (const name of RELEASE_ASSETS) {
     const path = join(directory, name);
     const info = await stat(path);
-    if (!info.isFile() || info.size > 64 * 1024 * 1024) throw new Error(`Invalid or oversized release asset: ${name}`);
+    if (!info.isFile() || info.size > MAX_RELEASE_ASSET_BYTES) throw new Error(`Invalid or oversized release asset: ${name}`);
     const bytes = await readFile(path);
     result[name] = { size: bytes.length, digest: `sha256:${createHash("sha256").update(bytes).digest("hex")}` };
   }

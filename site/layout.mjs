@@ -2,9 +2,9 @@ import { project, pages, links, guides, siteHref } from "./content.mjs";
 
 export const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 export const anchor = (href, text, className = "") => `<a href="${escape(href)}"${className ? ` class="${escape(className)}"` : ""}>${escape(text)}</a>`;
-export const button = (href, text, secondary = false) => anchor(href, text, `button${secondary ? " secondary" : ""}`);
+export const button = (href, text, secondary = false, id = "") => `<a href="${escape(href)}" class="button${secondary ? " secondary" : ""}"${id ? ` id="${escape(id)}"` : ""}>${escape(text)}</a>`;
 export const eyebrow = text => `<p class="eyebrow">${escape(text)}</p>`;
-export const heading = (id, kicker, title, description = "") => `<div class="section-heading">${eyebrow(kicker)}<h2 id="${id}">${title}</h2>${description ? `<p>${description}</p>` : ""}</div>`;
+export const heading = (id, kicker, title, description = "", fragmentFocus = false) => `<div class="section-heading">${eyebrow(kicker)}<h2 id="${id}"${fragmentFocus ? ' tabindex="-1"' : ""}>${title}</h2>${description ? `<p>${description}</p>` : ""}</div>`;
 export const card = (title, text, href, label, accent = "") => `<article class="card ${accent}"><h3>${title}</h3><p>${text}</p>${href ? anchor(href, label || "Read the guide", "card-link") : ""}</article>`;
 export const callout = (title, body, className = "") => `<aside class="callout ${className}"><strong>${title}</strong><p>${body}</p></aside>`;
 export const icon = name => {

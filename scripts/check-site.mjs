@@ -6,6 +6,7 @@ import { siteOutput, assertSiteOutput, validateReleaseEvidence } from "./build-s
 import { normalizeBuildText } from "./release-attestation.mjs";
 import { publicFiles, publicAssets, budgets } from "../site/contract.mjs";
 import { project, pages, guides, topics } from "../site/content.mjs";
+import { releaseDownloadUrl } from "../site/release-links.mjs";
 import Studio from "../src/engine.mjs";
 
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -15,6 +16,22 @@ const entities = Object.freeze({ amp: "&", quot: '"', "#39": "'", lt: "<", gt: "
 // never rescanned: &amp;quot; must stay &quot;, not become a quote.
 export const decodeSiteAttribute = text => text.replace(/&(amp|quot|#39|lt|gt);/gu, (_, entity) => entities[entity]);
 const attrs = tag => Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/gu)].map(([, key, value]) => [key, decodeSiteAttribute(value)]));
+function checkStableLinks(html, release, errors) {
+  const links = [...html.matchAll(/<a\s[^>]*>/giu)].map(([tag]) => attrs(tag));
+  const expected = new Set(release.assets.map(asset => releaseDownloadUrl(release.tag, asset.filename)));
+  const repo = new URL(project.repository);
+  for (const { href } of links) {
+    if (!href) continue;
+    const url = URL.parse(href, project.url);
+    if (url?.origin !== repo.origin) continue;
+    const path = url.pathname.toLowerCase();
+    if ((path.startsWith(`${repo.pathname}/releases/download/`) || path.startsWith(`${repo.pathname}/releases/latest/download/`)) && !expected.has(href)) errors.push(`Unpinned or stale stable-release link; expected ${release.tag}.`);
+  }
+  for (const href of expected) if (!links.some(link => link.href === href)) errors.push(`Missing pinned stable-release link: ${href}`);
+  for (const [id, filename] of [["download-zip", "civitai-metadata-studio.zip"], ["download-html", "civitai-metadata-studio.html"]]) {
+    if (!links.some(link => link.id === id && link.href === releaseDownloadUrl(release.tag, filename))) errors.push(`Primary ${id} link must target the pinned stable release.`);
+  }
+}
 export async function checkSite(output = siteOutput) {
   const errors = [], inventory = [], bytes = new Map();
   try { await assertSiteOutput(output); }
@@ -30,20 +47,28 @@ export async function checkSite(output = siteOutput) {
   await walk(output);
   if (JSON.stringify([...inventory].sort()) !== JSON.stringify([...publicFiles].sort())) errors.push("Unexpected or missing deployment file: publish only the reviewed site allowlist.");
   const text = path => bytes.get(path)?.toString("utf8") || "";
-  const json = path => { try { return JSON.parse(text(path)); } catch { errors.push("Invalid JSON: " + path); return {}; } };
+  const json = path => {
+    try {
+      const value = JSON.parse(text(path));
+      if (value && typeof value === "object" && !Array.isArray(value)) return value;
+    } catch { /* fall through to the same diagnostic */ }
+    errors.push("Expected a JSON object: " + path); return {};
+  };
   const manifest = json("release.json");
   const sourceApp = await readFile(new URL("../dist/civitai-metadata-studio.html", import.meta.url));
   const app = bytes.get("app/index.html");
-  if (!app?.equals(sourceApp) || hash(app || "") !== manifest.portable?.sha256 || app?.length !== manifest.portable?.bytes) errors.push("Hosted app differs from the verified portable source/manifest.");
+  if (!app?.equals(sourceApp) || manifest.portable?.path !== "app/index.html" || hash(app || "") !== manifest.portable?.sha256 || app?.length !== manifest.portable?.bytes) errors.push("Hosted app differs from the verified portable source/manifest.");
   if (manifest.schema !== "civitai-metadata-studio.site" || manifest.schemaVersion !== 1 || manifest.repository !== project.repository) errors.push("Unknown site manifest.");
   const sourceDate = /\* Version ([\d.]+) · (\d{4}-\d{2}-\d{2})/u.exec(sourceApp.toString("utf8"));
   if (!sourceDate || manifest.version !== sourceDate[1] || manifest.portableBuildDate !== sourceDate[2]) errors.push("Hosted build version/date mismatch.");
   const zip = await readFile(new URL("../dist/civitai-metadata-studio.zip", import.meta.url));
-  if (manifest.archive?.sha256 !== hash(zip) || manifest.archive?.bytes !== zip.length) errors.push("Hosted archive receipt mismatch.");
+  if (manifest.archive?.filename !== "civitai-metadata-studio.zip" || manifest.archive?.sha256 !== hash(zip) || manifest.archive?.bytes !== zip.length) errors.push("Hosted archive receipt mismatch.");
   const release = json("stable-release.json");
-  try { validateReleaseEvidence(release); } catch (error) { errors.push(error.message); }
+  let verifiedRelease;
+  try { verifiedRelease = validateReleaseEvidence(release); } catch (error) { errors.push(error.message); }
   const sourceRelease = JSON.parse(await readFile(new URL("../site/release-evidence.json", import.meta.url), "utf8"));
-  if (JSON.stringify(release) !== JSON.stringify(sourceRelease)) errors.push("Stable release evidence differs from the reviewed receipt.");
+  const releaseMatchesSource = JSON.stringify(release) === JSON.stringify(sourceRelease);
+  if (!releaseMatchesSource) errors.push("Stable release evidence differs from the reviewed receipt.");
   if (manifest.stableRelease?.version !== release.version || manifest.stableRelease?.tag !== release.tag || manifest.stableRelease?.sourceCommit !== release.sourceCommit || manifest.stableRelease?.evidence !== "stable-release.json") errors.push("Stable release manifest mismatch.");
   if (manifest.guideCount !== guides.length || new Set(guides.map(guide => guide.slug)).size !== 28 || guides.some(guide => !topics.includes(guide.topic))) errors.push("Guide catalog mismatch.");
   const wikiManifest = JSON.parse(await readFile(new URL("../docs/wiki/manifest.json", import.meta.url), "utf8"));
@@ -108,6 +133,7 @@ export async function checkSite(output = siteOutput) {
     const canonical = attrs(html.match(/<link rel="canonical"[^>]*>/u)?.[0] || "").href;
     if (canonical !== project.url + page.route || !html.includes('property="og:url" content="' + canonical + '"')) errors.push("Page canonical/social URL mismatch: " + page.path);
     for (const link of html.matchAll(/\b(?:href|src)="([^"]+)"/gu)) checkLink(decodeSiteAttribute(link[1]), page.path);
+    if (page.key === "downloads" && verifiedRelease && releaseMatchesSource) checkStableLinks(html, verifiedRelease, errors);
     if (Buffer.byteLength(html) > budgets.page) errors.push("Page exceeds performance budget: " + page.path);
   }
   const css = text("styles.css"), script = text("site.js");
@@ -130,7 +156,8 @@ export async function checkSite(output = siteOutput) {
   if (!text("robots.txt").includes(project.url + "sitemap.xml")) errors.push("Missing sitemap discovery.");
   const sitemap = [...text("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(match => match[1]);
   if (JSON.stringify(sitemap) !== JSON.stringify([...pages.filter(page => page.key !== "notFound").map(page => project.url + page.route), project.url + "app/"])) errors.push("Sitemap does not match public routes.");
-  return { errors, files: inventory.length, localLinks, manifest };
+  const fileReceipts = errors.length ? {} : Object.fromEntries(publicFiles.map(name => [name, { bytes: bytes.get(name).length, sha256: hash(bytes.get(name)) }]));
+  return { errors, files: inventory.length, localLinks, manifest, fileReceipts, release };
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = await checkSite();

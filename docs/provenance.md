@@ -6,13 +6,13 @@ The app still works by opening one HTML file. Verification is optional for every
 
 Download the ZIP from the [official release page](https://github.com/chriscollins500/civitai-metadata-studio/releases/latest). For **1.0.2**, these pinned downloads match the [exact checksum and test record](releases/v1.0.2.md#validation-and-exact-files): [HTML](https://github.com/chriscollins500/civitai-metadata-studio/releases/download/v1.0.2/civitai-metadata-studio.html), [ZIP](https://github.com/chriscollins500/civitai-metadata-studio/releases/download/v1.0.2/civitai-metadata-studio.zip), and [SHA256SUMS.txt](https://github.com/chriscollins500/civitai-metadata-studio/releases/download/v1.0.2/SHA256SUMS.txt).
 
-With a current GitHub CLI, verify that version's exact tag and expected signer workflow:
+With a current authenticated GitHub CLI, verify the exact release tag, source commit, and signer workflow revision:
 
 ```powershell
-gh attestation verify civitai-metadata-studio.zip --repo chriscollins500/civitai-metadata-studio --signer-workflow chriscollins500/civitai-metadata-studio/.github/workflows/ci.yml --source-ref refs/tags/v1.0.2 --deny-self-hosted-runners
+gh attestation verify civitai-metadata-studio.zip --repo chriscollins500/civitai-metadata-studio --signer-workflow chriscollins500/civitai-metadata-studio/.github/workflows/ci.yml --source-ref refs/tags/v1.0.2 --source-digest cc02cfb65ea872312dbe2e7f1304df271bf02c52 --signer-digest cc02cfb65ea872312dbe2e7f1304df271bf02c52 --deny-self-hosted-runners
 ```
 
-You can verify the standalone HTML or `SHA256SUMS.txt` by substituting that filename. For an additional exact-commit constraint, add `--source-digest` followed by the source commit recorded on the [1.0.2 release page](https://github.com/chriscollins500/civitai-metadata-studio/releases/tag/v1.0.2). A successful result verifies the artifact digest, certificate, expected repository/workflow identity, source ref, and signed provenance. A changed file fails verification. When verifying a different release, use its recorded tag and commit; **latest** links may eventually serve a newer version.
+You can verify the standalone HTML or `SHA256SUMS.txt` by substituting that filename. A successful result verifies the artifact digest, certificate, expected repository/workflow identity and revision, source ref and revision, and signed provenance. A changed file fails verification. When verifying a different release, use the recorded source and workflow for that release; **latest** links may eventually serve a newer version. For a reproducible hosted-site and pinned-download check, see [Verify what visitors actually receive](website-release-verification.md).
 
 The immutable **1.0.1** release remains unchanged. Its [tag CI](https://github.com/chriscollins500/civitai-metadata-studio/actions/runs/43697086790) and independent download checks verified all three assets before and after its **2026-11-15** publication. Its attested source is `88cf29a9d36009bac5b682336d65f8f7f16e0e48`; use `--source-ref refs/tags/v1.0.1 --source-digest 88cf29a9d36009bac5b682336d65f8f7f16e0e48` for those older files. The [wiki verification guide](https://github.com/chriscollins500/civitai-metadata-studio/wiki/Release-and-Provenance) keeps historical hashes separate.
 
