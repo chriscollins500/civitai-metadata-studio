@@ -1,0 +1,36 @@
+name: Protection canary
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  pages-preflight:
+    name: Pinned Pages preflight (no deployment)
+    if: github.event.pull_request.head.repo.full_name == 'chriscollins500/civitai-metadata-studio' && github.event.pull_request.head.ref == 'codex/github-protection-canary-20261128'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Read the canary tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Select Node without caching
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Configure the existing Pages site in read-only mode
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+        with:
+          enablement: false
+      - name: Rebuild the approved site and compare the live response
+        run: |
+          npm run site:build
+          npm run site:verify-served -- --live
