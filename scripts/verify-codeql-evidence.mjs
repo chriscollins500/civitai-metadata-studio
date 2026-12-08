@@ -13,7 +13,7 @@ const maxBytes = 64 * 1024;
 export function codeqlEventRevision(env) {
   const { GITHUB_REPOSITORY: repository, GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_SHA: sha } = env;
   const validRef = event === "pull_request" ? /^refs\/pull\/[1-9]\d*\/merge$/u.test(ref) :
-    ["push", "workflow_dispatch"].includes(event) && ref === "refs/heads/main";
+    ["push", "schedule", "workflow_dispatch"].includes(event) && ref === "refs/heads/main";
   if (repository !== releaseRepository || !validRef || !shaPattern.test(sha)) {
     throw new Error("CodeQL evidence requires this repository's exact PR merge revision or a main-branch revision.");
   }

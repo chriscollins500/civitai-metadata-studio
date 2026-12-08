@@ -47,12 +47,13 @@ const options = fetchResponse => ({ token: "synthetic-proof-token", fetchRespons
 
 test("CodeQL evidence requires the correct repository and event revision", () => {
   assert.deepEqual(codeqlEventRevision(env), revision);
-  for (const event of ["push", "workflow_dispatch"]) {
+  for (const event of ["push", "schedule", "workflow_dispatch"]) {
     assert.equal(codeqlEventRevision({ ...env, GITHUB_EVENT_NAME: event, GITHUB_REF: "refs/heads/main" }).ref, "refs/heads/main");
   }
   for (const change of [
     { GITHUB_REPOSITORY: "other/test" }, { GITHUB_EVENT_NAME: "pull_request_target" },
-    { GITHUB_REF: "refs/pull/42/head" }, { GITHUB_SHA: "abc123" }, { GITHUB_EVENT_NAME: "push" }
+    { GITHUB_REF: "refs/pull/42/head" }, { GITHUB_SHA: "abc123" },
+    ...["push", "schedule", "workflow_dispatch"].map(GITHUB_EVENT_NAME => ({ GITHUB_EVENT_NAME }))
   ]) assert.throws(() => codeqlEventRevision({ ...env, ...change }), /exact PR merge revision/);
 });
 
@@ -142,6 +143,7 @@ test("CodeQL rollout adds a source-bound gate and native scan policy without wea
     ] } }
   ]);
   assert.match(workflow, /^on:\s+pull_request:\s+branches: \[main\]/mu);
+  assert.match(workflow, /^  schedule:\s+(?:#[^\r\n]+\s+)?- cron: "43 12 \* \* 0"/mu);
   assert.match(workflow, /STUDIO_CODEQL_LANGUAGE: actions\s+[\s\S]+STUDIO_CODEQL_LANGUAGE: javascript-typescript/u);
   assert.match(workflow, /name: CodeQL evidence\s+needs: \[actions, javascript\]\s+if: \$\{\{ always\(\) \}\}/u);
   const gate = workflow.slice(workflow.indexOf("  evidence:"));
