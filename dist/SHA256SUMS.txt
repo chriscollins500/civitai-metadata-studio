@@ -1,2 +1,2 @@
-62e35b46a75e6344d2827afd62934d70c43e7a185d70f5007cdd104e5e758cd9  civitai-metadata-studio.html
-bf0ca437e70979feb34c5e9bcad9a2aea02ac9b2c9d4ae3bcf8c33e1b2617cb2  civitai-metadata-studio.zip
+8b4cd48693ffc5a69042dd392e2313391a6f7910026c871efe4cf899dd1ae566  civitai-metadata-studio.html
+6c6f841a49e02dbe2925f844bcee0fe4375009264b1cd378205629a0469b7d37  civitai-metadata-studio.zip

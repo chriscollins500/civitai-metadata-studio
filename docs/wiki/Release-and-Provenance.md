@@ -10,6 +10,10 @@ The [GitHub Pages redeploy](https://github.com/chriscollins500/civitai-metadata-
 
 This was a website redeploy, not an application release or a website signature. No new release was published; the signed **v1.0.2** downloads stayed unchanged and their attestations verified again. The [website verification guide](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/docs/website-release-verification.md) explains the difference between live site checks and download attestations.
 
+## v1.0.3 release evidence
+
+The [versioned 1.0.3 notes](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/docs/releases/v1.0.3.md#validation-and-exact-files) list all three file digests and the scope of the checks. The [published release](https://github.com/chriscollins500/civitai-metadata-studio/releases/tag/v1.0.3) records the exact source revision and release-tag CI run. Follow the [repository provenance guide](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/docs/provenance.md) to verify the HTML, ZIP, and checksum file against the exact source and signing workflow.
+
 ## v1.0.2 release evidence
 
 **[1.0.2](https://github.com/chriscollins500/civitai-metadata-studio/releases/tag/v1.0.2)** is the maintenance release for the wiki-checker/CodeQL and browser-test reliability fixes. The image-editing workflow and dependencies are unchanged; the app's reported version and build date are refreshed. The [versioned release record](https://github.com/chriscollins500/civitai-metadata-studio/blob/v1.0.2/docs/releases/v1.0.2.md) documents the scope, exact files, and verification limits.

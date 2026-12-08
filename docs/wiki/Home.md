@@ -12,9 +12,9 @@ The [project website](https://chriscollins500.github.io/civitai-metadata-studio/
 
 <p align="center"><a href="https://chriscollins500.github.io/civitai-metadata-studio/app/"><strong>Try the editor</strong></a> · <a href="https://github.com/chriscollins500/civitai-metadata-studio/releases/latest/download/civitai-metadata-studio.zip"><strong>Download the portable app</strong></a> · <a href="https://github.com/chriscollins500/civitai-metadata-studio/wiki/Getting-Started">Start in 30 seconds</a> · <a href="https://github.com/chriscollins500/civitai-metadata-studio/wiki/Documentation-Map">Explore every guide</a></p>
 
-## Current release · 1.0.2
+## Current stable downloads
 
-[Version 1.0.2](https://github.com/chriscollins500/civitai-metadata-studio/releases/tag/v1.0.2) hardens wiki heading checks, resolves their CodeQL alert, and makes the browser cooldown regression deterministic. The image-editing workflow, optional companion dependencies, and metadata contracts are unchanged. The browser app still has no runtime dependencies.
+[Version 1.0.3](https://github.com/chriscollins500/civitai-metadata-studio/blob/main/docs/releases/v1.0.3.md) refreshes the optional HTTP/MCP companion, adds the public learning and downloads hub, and verifies that both CodeQL scans ran for the exact revision. The portable browser app remains dependency-free, with the same image-editing workflow and metadata contracts.
 
 Prefer a single file? [Download the standalone HTML](https://github.com/chriscollins500/civitai-metadata-studio/releases/latest/download/civitai-metadata-studio.html). The download buttons follow the latest release; [release verification](https://github.com/chriscollins500/civitai-metadata-studio/wiki/Release-and-Provenance) provides version-pinned files, exact checksums, signed provenance, and test evidence. Existing browser users can replace their app copy—no image conversion or migration is needed.
 
@@ -53,4 +53,4 @@ Prefer a single file? [Download the standalone HTML](https://github.com/chriscol
 
 ## About this documentation
 
-This wiki documents the **1.0.2 application** and current release infrastructure. The maintenance release keeps the same browser workflow and metadata contract while improving tooling reliability. Guides distinguish implemented behavior, tested evidence, and limitations. The [documentation map](https://github.com/chriscollins500/civitai-metadata-studio/wiki/Documentation-Map) lists every chapter, its audience, primary sources, and maintenance process. Examples use synthetic data and illustrative paths—not private images or credentials.
+This wiki documents the **1.0.3 application** and current release infrastructure. Guides distinguish implemented behavior, tested evidence, and limitations. The [documentation map](https://github.com/chriscollins500/civitai-metadata-studio/wiki/Documentation-Map) lists every chapter, its audience, primary sources, and maintenance process. Examples use synthetic data and illustrative paths—not private images or credentials.
