@@ -101,17 +101,17 @@ The automation manifest pins three dependencies specifically beneath `@modelcont
 
 | Package | Previous lock | Reviewed pin | Node requirement |
 | --- | --- | --- | --- |
-| `eventsource` | 3.0.7 | 5.1.5 | >=22.12.0 |
+| `eventsource` | 3.0.7 | 5.1.7 | >=22.12.0 |
 | `eventsource-parser` | 3.1.1 | 4.1.3 | >=22.12 |
-| `pkce-challenge` | 5.0.1 | 6.0.0 | >=16.20.0 |
+| `pkce-challenge` | 5.0.1 | 6.0.1 | >=16.20.0 |
 
-These are deliberate major-version overrides beyond upstream SDK 2.4.0's declared ranges, not an upstream support guarantee. Keep them exact and coordinated: eventsource 5 needs parser 4; updating eventsource alone would retain a second parser and increase the package count to 15. The coordinated tree remains 14 packages. All three are development-client dependencies, not browser runtime dependencies. Playwright's version, dependency records, and installed files remain unchanged.
+These are deliberate major-version overrides beyond upstream SDK 2.4.0's declared ranges, not an upstream support guarantee. Keep them exact and coordinated: eventsource 5 needs parser 4; updating eventsource alone would retain a second parser and increase the package count to 15. The coordinated tree remains 14 packages. All three are development-client dependencies, not browser runtime dependencies. Playwright and the server adapter's Hono pin are reviewed separately in [dependency maintenance](dependency-maintenance.md); neither is part of the repack.
 
 Eventsource 5 and parser 4 are ESM-only; both the SDK's ESM and CommonJS entry points work on supported Node.js 24 and 26. Parser 4 intentionally discards invalid partial lines without an error callback and handles decoded/split leading BOMs. The SDK uses the public `eventsource-parser/stream` export. PKCE 6 adds a returned `code_challenge_method`; the SDK still uses the default S256 verifier/challenge pair, never a plain-method fallback. These compatibility checks are maintained in [sdk-http-dependencies.test.mjs](../automation/tests/sdk-http-dependencies.test.mjs) and run automatically through `npm run test:automation` on both CI platforms and runtimes.
 
 Tests use synthetic loopback SSE/MCP servers and an injected in-memory OAuth fetch, not real credentials, Civitai calls, or an account login. Coverage includes streamed initialization/tool discovery, malformed frames, byte-split Unicode, 401 handling, origin checks, reconnect/close, cancellation, buffer bounds, PKCE vectors, and the SDK's authorization/token/refresh helpers. This is not a real-provider OAuth interoperability guarantee.
 
-The legacy-SSE reconnect-header issue is fixed in local repack `.2`; the three dependency pins are unchanged. The fix is separate from both the dependency overrides and the native stdio transform.
+The legacy-SSE reconnect-header issue was fixed in local repack `.2` without changing the dependency pins at the time. The dependency refresh keeps that repack byte-for-byte unchanged; its fix is separate from both the dependency overrides and the native stdio transform.
 
 ## Legacy-SSE reconnect cursor contract
 
@@ -121,7 +121,7 @@ The underlying EventSource implementation remains responsible for cursor advance
 
 Before the fix, all 10 focused reconnect regressions failed against `.1` in ESM and CommonJS with the expected missing/stale cursor. They pass with `.2` and cover object/tuple/Headers inputs, fresh auth and protocol headers, custom fetch precedence, caller immutability, cursor updates/resets/UTF-8, no automatic cursor on POST, close cleanup, and rejection of a cross-origin redirect under the default policy. The direct-package EventSource regression remains as an independent control. The Node-only stdio launcher and Streamable HTTP implementation are unaffected.
 
-Standards/source references, checked 2026-11-15: [WHATWG SSE reconnection and Last-Event-ID](https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header) and [the pinned EventSource implementation](https://github.com/EventSource/eventsource/blob/v5.1.5/src/EventSource.ts).
+Standards/source references: [WHATWG SSE reconnection and Last-Event-ID](https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header) (reviewed 2026-11-15) and [the current pinned EventSource implementation](https://github.com/EventSource/eventsource/blob/v5.1.7/src/EventSource.ts) (pin verified 2026-12-08).
 
 For future SDK updates, inspect its declared ranges before retaining these overrides. Remove an override when upstream supports an appropriate version; otherwise re-review the exact resolved tree and run clean installs plus every Windows/Linux Node 24/26 project and browser check. Do not loosen archive checks or broaden overrides to unrelated consumers.
 
