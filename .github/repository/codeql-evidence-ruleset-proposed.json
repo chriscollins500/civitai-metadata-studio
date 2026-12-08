@@ -1,0 +1,21 @@
+{
+  "name": "Main - require completed CodeQL analyses",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {"ref_name": {"include": ["refs/heads/main"], "exclude": []}},
+  "rules": [
+    {"type": "required_status_checks", "parameters": {
+      "strict_required_status_checks_policy": true,
+      "do_not_enforce_on_create": false,
+      "required_status_checks": [
+        {"context": "CodeQL evidence", "integration_id": 15368}
+      ]
+    }},
+    {"type": "code_scanning", "parameters": {
+      "code_scanning_tools": [
+        {"tool": "CodeQL", "alerts_threshold": "errors", "security_alerts_threshold": "high_or_higher"}
+      ]
+    }}
+  ]
+}

@@ -36,6 +36,8 @@ The reviewed profiles are `.github/repository/main-ruleset.json` and `release-ta
 
 The OS checks include syntax, docs/contracts, core tests, companion tests, package verification, site checks, and Chrome/Edge browser checks on Node.js 24/26. Status names and app bindings must match the live checks; renaming a required job without migrating its rules can block every PR. CodeQL and Dependency Review cover different risks; a green result does not guarantee the code or dependencies contain no vulnerabilities.
 
+The existing CodeQL status can be neutral when GitHub cannot produce PR scan evidence. The [CodeQL evidence rollout](codeql-evidence.md) documents the additional merge rule and the proof required before enabling it. The current protection profile above is not replaced by the proposed one.
+
 ### Actions pins
 
 The repository's [Actions policy](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#managing-github-actions-permissions-for-your-repository) enforces full-length commit SHAs for actions, including GitHub-authored actions. The repository places the full SHA directly in checked-in remote action references; a local check also rejects moving refs there. The existing `allowed_actions: all` mode is unchanged, so pinning does not restrict action publishers. The [reviewed settings payload](../.github/repository/actions-permissions-proposed.json) retains its original filename; the live setting is `sha_pinning_required: true`.
