@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { codeqlEventRevision, verifyCodeqlEvidence } from "../scripts/verify-codeql-evidence.mjs";
 import { releaseRepository } from "../site/release-links.mjs";
 
@@ -46,12 +47,13 @@ const options = fetchResponse => ({ token: "synthetic-proof-token", fetchRespons
 
 test("CodeQL evidence requires the correct repository and event revision", () => {
   assert.deepEqual(codeqlEventRevision(env), revision);
-  for (const event of ["push", "workflow_dispatch"]) {
+  for (const event of ["push", "schedule", "workflow_dispatch"]) {
     assert.equal(codeqlEventRevision({ ...env, GITHUB_EVENT_NAME: event, GITHUB_REF: "refs/heads/main" }).ref, "refs/heads/main");
   }
   for (const change of [
     { GITHUB_REPOSITORY: "other/test" }, { GITHUB_EVENT_NAME: "pull_request_target" },
-    { GITHUB_REF: "refs/pull/42/head" }, { GITHUB_SHA: "abc123" }, { GITHUB_EVENT_NAME: "push" }
+    { GITHUB_REF: "refs/pull/42/head" }, { GITHUB_SHA: "abc123" },
+    ...["push", "schedule", "workflow_dispatch"].map(GITHUB_EVENT_NAME => ({ GITHUB_EVENT_NAME }))
   ]) assert.throws(() => codeqlEventRevision({ ...env, ...change }), /exact PR merge revision/);
 });
 
@@ -123,3 +125,31 @@ test("CodeQL gate treats redirected, paginated, bad JSON and oversized API respo
   }
 });
 
+test("CodeQL rollout adds a source-bound gate and native scan policy without weakening the live rules profile", async () => {
+  const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+  const profile = JSON.parse(await read(".github/repository/codeql-evidence-ruleset-proposed.json"));
+  const live = JSON.parse(await read(".github/repository/main-ruleset.json"));
+  const workflow = await read(".github/workflows/codeql.yml");
+  assert.deepEqual(profile.conditions, live.conditions);
+  assert.deepEqual(profile.bypass_actors, []);
+  assert.equal(profile.enforcement, "active");
+  assert.deepEqual(profile.rules, [
+    { type: "required_status_checks", parameters: {
+      strict_required_status_checks_policy: true, do_not_enforce_on_create: false,
+      required_status_checks: [{ context: "CodeQL evidence", integration_id: 15368 }]
+    } },
+    { type: "code_scanning", parameters: { code_scanning_tools: [
+      { tool: "CodeQL", alerts_threshold: "errors", security_alerts_threshold: "high_or_higher" }
+    ] } }
+  ]);
+  assert.match(workflow, /^on:\s+pull_request:\s+branches: \[main\]/mu);
+  assert.match(workflow, /^  schedule:\s+(?:#[^\r\n]+\s+)?- cron: "43 12 \* \* 0"/mu);
+  assert.match(workflow, /STUDIO_CODEQL_LANGUAGE: actions\s+[\s\S]+STUDIO_CODEQL_LANGUAGE: javascript-typescript/u);
+  assert.match(workflow, /name: CodeQL evidence\s+needs: \[actions, javascript\]\s+if: \$\{\{ always\(\) \}\}/u);
+  const gate = workflow.slice(workflow.indexOf("  evidence:"));
+  assert.match(gate, /security-events: read/u);
+  assert.match(gate, /ref: \$\{\{ github.event.pull_request.base.sha \|\| github.sha \}\}/u);
+  assert.match(gate, /run: node --use-system-ca scripts\/verify-codeql-evidence\.mjs/u);
+  assert.doesNotMatch(gate, /:\s+write|secrets\.|continue-on-error/u);
+  assert.doesNotMatch(workflow, /pull_request_target|continue-on-error|paths-ignore|paths:/u);
+});
