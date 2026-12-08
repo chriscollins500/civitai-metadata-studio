@@ -1,0 +1,84 @@
+name: CodeQL analysis
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  actions:
+    name: Analyze GitHub Actions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: &scan-permissions
+      contents: read
+      security-events: write
+    env:
+      STUDIO_CODEQL_LANGUAGE: actions
+    outputs: &scan-outputs
+      sarif-id: ${{ steps.analyze.outputs.sarif-id }}
+    steps: &scan-steps
+      - name: Check out the exact revision to scan
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Initialize the pinned CodeQL bundle
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ env.STUDIO_CODEQL_LANGUAGE }}
+          build-mode: none
+          tools: linked
+          dependency-caching: false
+      - name: Scan and submit SARIF
+        id: analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ env.STUDIO_CODEQL_LANGUAGE }}
+          upload: always
+          upload-database: false
+          # The independent, read-only job below requires completed processing.
+          wait-for-processing: false
+
+  javascript:
+    name: Analyze JavaScript and TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: *scan-permissions
+    env:
+      STUDIO_CODEQL_LANGUAGE: javascript-typescript
+    outputs: *scan-outputs
+    steps: *scan-steps
+
+  evidence:
+    name: CodeQL evidence
+    needs: [actions, javascript]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      security-events: read
+    steps:
+      - name: Check out the verifier from the protected base for a PR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - name: Use Node.js 24 without repository caching
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Require two completed analyses for the event revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STUDIO_CODEQL_ACTIONS_RESULT: ${{ needs.actions.result }}
+          STUDIO_CODEQL_ACTIONS_SARIF: ${{ needs.actions.outputs.sarif-id }}
+          STUDIO_CODEQL_JAVASCRIPT_RESULT: ${{ needs.javascript.result }}
+          STUDIO_CODEQL_JAVASCRIPT_SARIF: ${{ needs.javascript.outputs.sarif-id }}
+        run: node --use-system-ca scripts/verify-codeql-evidence.mjs
