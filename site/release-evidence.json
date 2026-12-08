@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "version": "1.0.2",
-  "tag": "v1.0.2",
-  "sourceCommit": "cc02cfb65ea872312dbe2e7f1304df271bf02c52",
-  "buildDate": "2026-11-17",
-  "publishedAt": "2026-11-17T01:35:50Z",
-  "verifiedOn": "2026-11-24",
-  "workflowRun": 43995424809,
+  "version": "1.0.3",
+  "tag": "v1.0.3",
+  "sourceCommit": "747b9a1030eeb1cc5909f1c5f8f06f279ec10e40",
+  "buildDate": "2026-12-08",
+  "publishedAt": "2026-12-08T16:50:51Z",
+  "verifiedOn": "2026-12-08",
+  "workflowRun": 48107193754,
   "assets": [
-    { "filename": "civitai-metadata-studio.html", "bytes": 401007, "sha256": "62e35b46a75e6344d2827afd62934d70c43e7a185d70f5007cdd104e5e758cd9" },
-    { "filename": "civitai-metadata-studio.zip", "bytes": 89711, "sha256": "bf0ca437e70979feb34c5e9bcad9a2aea02ac9b2c9d4ae3bcf8c33e1b2617cb2" },
-    { "filename": "SHA256SUMS.txt", "bytes": 189, "sha256": "2b9abb917158657b641d9d2690c3604f7351c8daf97adcd386342cdecd576109" }
+    { "filename": "civitai-metadata-studio.html", "bytes": 401007, "sha256": "8b4cd48693ffc5a69042dd392e2313391a6f7910026c871efe4cf899dd1ae566" },
+    { "filename": "civitai-metadata-studio.zip", "bytes": 89710, "sha256": "6c6f841a49e02dbe2925f844bcee0fe4375009264b1cd378205629a0469b7d37" },
+    { "filename": "SHA256SUMS.txt", "bytes": 189, "sha256": "f3c0cf7cc727683bb63955f38bb9589f6098307bbf1bde0ca278c8363a4f6308" }
   ]
 }
