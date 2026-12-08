@@ -42,17 +42,21 @@ function rpc(msg) {
 }
 
 test('SDK dependency overrides are exact, scoped, installed, and deduplicated', async () => {
-  const pins = { eventsource: '5.1.5', 'eventsource-parser': '4.1.3', 'pkce-challenge': '6.0.0' };
+  const pins = { eventsource: '5.1.7', 'eventsource-parser': '4.1.3', 'pkce-challenge': '6.0.1' };
+  const hono = '5.0.0';
   const read = async url => JSON.parse(await fs.readFile(url, 'utf8'));
   const manifest = await read(new URL('../package.json', import.meta.url));
   const lock = await read(new URL('../package-lock.json', import.meta.url));
-  assert.deepEqual(manifest.overrides, { '@modelcontextprotocol/client': pins });
-  for (const [name, version] of Object.entries(pins)) {
+  assert.deepEqual(manifest.overrides, {
+    '@modelcontextprotocol/client': pins,
+    '@modelcontextprotocol/node@2.1.2': { hono }
+  });
+  for (const [name, version] of Object.entries({ ...pins, hono })) {
     const entries = Object.entries(lock.packages).filter(([path]) => path.endsWith('/' + name));
     assert.equal(entries.length, 1, name + ' must not have duplicate versions');
     assert.equal(entries[0][0], 'node_modules/' + name);
     assert.equal(entries[0][1].version, version);
-    assert.equal(entries[0][1].dev, true);
+    assert.equal(entries[0][1].dev ?? false, name !== 'hono');
     const installed = await read(new URL('../node_modules/' + name + '/package.json', import.meta.url));
     assert.equal(installed.version, version);
   }
