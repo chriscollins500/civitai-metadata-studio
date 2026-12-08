@@ -2,12 +2,17 @@
 
 ## Unreleased
 
+## 1.0.3 - 2026-12-08
+
 - Adopts maximum technical ambition as a governing project requirement. Adds the charter, an evidence-led frontier R&D and TRL 1 decision process, and review prompts for consequential decisions. The contributor guide, roadmap, and wiki source link to the charter. Existing product safeguards and approval boundaries remain in force.
 
 - Adds a cohesive, dependency-free GitHub Pages hub: guided learning with an original synthetic sample, all 28 searchable wiki guides, signed stable-download receipts, privacy/provenance explanations, developer interfaces, and community routes.
 - Adds local-only search, optional light/dark preference, keyboard case studies, no-JavaScript content, project-root 404 recovery, strict CSP/SRI, explicit deployment inventory/budgets, and Chrome/Edge regression coverage.
 - Hardens website-checker entity decoding, exact script-element validation, and URL-aware entry-point tests in response to automated PR review, with targeted regressions.
 - Connects repository, wiki, support/discussions, issue forms, and roadmap sources. Requires Dependency Review alongside Windows/Linux CI and CodeQL on `main`, and enforces full commit-SHA pins for GitHub Actions. The [verified Pages redeploy](docs/website-release-verification.md#protected-pages-redeploy) left the signed v1.0.2 HTML/ZIP/checksums and all historical releases unchanged.
+- Refreshes the optional companion's dependency set: Hono 5.0.0 is pinned for MCP's Node transport; the managed SDK test client uses `eventsource` 5.1.7 and `pkce-challenge` 6.0.1, and browser tests use Playwright 1.65.2. The portable editor still has no runtime dependencies.
+- Moves to advanced CodeQL. Independent GitHub Actions and JavaScript/TypeScript scans must both produce processed analyses for the exact revision before the evidence check passes. Existing branch protections and alert thresholds are unchanged.
+- Updates the reported version and rebuilds the portable HTML, ZIP, and checksum file. The image editor's metadata, privacy, and export behavior is unchanged. See the [1.0.3 release record](docs/releases/v1.0.3.md).
 
 ## 1.0.2 - 2026-11-17
 
